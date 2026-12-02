@@ -12,7 +12,7 @@ export namespace AuthProvider {
     handle: string;
     nickname: string;
     password: string;
-    policy_document_ids: string[];
+    policy_document_ids?: string[];
   };
   export type RegistrationSession = {
     user: AuthProvider.User;

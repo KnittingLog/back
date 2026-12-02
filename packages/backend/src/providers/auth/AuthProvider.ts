@@ -29,7 +29,7 @@ export namespace AuthProvider {
     handle: string;
     nickname: string;
     password: string;
-    policy_document_ids: string[];
+    policy_document_ids?: string[];
   }
   export interface Login {
     login_id: string;
@@ -184,7 +184,7 @@ export namespace AuthProvider {
         { user_id: id, kind: "login_id", value: login_id, ...K.audit(id) },
         { user_id: id, kind: "handle", value: handle, ...K.audit(id) },
       ] });
-      await PolicyProvider.agree(tx, id, input.policy_document_ids);
+      await PolicyProvider.agree(tx, id, input.policy_document_ids ?? []);
       return { ...await issue(tx, user), recovery_code: await recoveryCode(tx, id) };
     });
   }
