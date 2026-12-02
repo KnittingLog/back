@@ -74,3 +74,4 @@ openai.json
 **/credentials.local.*
 
 # Keep the upstream Prisma migration ignore policy until the owner decides otherwise.
+**/node-compile-cache/
