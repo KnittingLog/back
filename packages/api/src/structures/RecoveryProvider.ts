@@ -60,14 +60,7 @@ export namespace RecoveryProvider {
     expires_at: string;
   };
   export type Target = {
-    kind:
-      | "counter"
-      | "post"
-      | "post_comment"
-      | "project"
-      | "record"
-      | "record_comment"
-      | "workspace";
+    kind: "counter" | "project" | "record" | "record_comment" | "workspace";
     id: string &
       tags.TagBase<{
         target: "string";
@@ -81,14 +74,7 @@ export namespace RecoveryProvider {
       }>;
   };
   export type Snapshot = {
-    kind:
-      | "counter"
-      | "post"
-      | "post_comment"
-      | "project"
-      | "record"
-      | "record_comment"
-      | "workspace";
+    kind: "counter" | "project" | "record" | "record_comment" | "workspace";
     id: string;
     updated_at: string;
     owner_user_id: string;

@@ -90,14 +90,7 @@ export namespace ContentPurgeProvider {
       }>;
   };
   export type Target = {
-    kind:
-      | "counter"
-      | "post"
-      | "post_comment"
-      | "project"
-      | "record"
-      | "record_comment"
-      | "workspace";
+    kind: "counter" | "project" | "record" | "record_comment" | "workspace";
     id: string &
       tags.TagBase<{
         target: "string";
@@ -126,7 +119,7 @@ export namespace ContentPurgeProvider {
     retain_until: string;
   };
   export type ParentSnapshot = {
-    kind: "post" | "project" | "record" | "workspace";
+    kind: "project" | "record" | "workspace";
     id: string;
     updated_at: string;
     deleted_at: null | string;
@@ -138,13 +131,10 @@ export namespace ContentPurgeProvider {
     kind:
       | "counter"
       | "invitation"
-      | "like"
       | "membership"
-      | "post_comment"
       | "reaction"
       | "record"
       | "record_comment"
-      | "report"
       | "timer"
       | "transfer"
       | "workspace";

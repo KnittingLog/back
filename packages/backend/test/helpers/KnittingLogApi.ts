@@ -82,34 +82,10 @@ export namespace KnittingLogApi {
     started_at: string | null;
     accumulated_seconds: number;
   }
-  export interface Post {
-    id: string;
-    author_id: string;
-    author_name: string;
-    body: string;
-    created_at: string;
-  }
-  export interface PostComment {
-    id: string;
-    post_id: string;
-    author_id: string;
-    author_name: string;
-    body: string;
-  }
-  export interface PostLike {
-    id: string;
-    post_id: string;
-    user_id: string;
-  }
-  export interface Feed {
-    items: Post[];
-    next_cursor: string | null;
-  }
   export interface Report {
     id: string;
     reporter_id: string;
-    target_user_id: string | null;
-    post_id: string | null;
+    target_user_id: string;
     reason_code: "spam" | "abuse" | "inappropriate" | "privacy" | "other";
     detail: string | null;
     status: "received" | "reviewing" | "closed";
@@ -118,8 +94,6 @@ export namespace KnittingLogApi {
       handle?: string | null;
       nickname?: string | null;
       biography?: string | null;
-      author_id?: string;
-      body?: string;
       source_updated_at: string;
     };
     actions: ReportAction[];
@@ -128,9 +102,9 @@ export namespace KnittingLogApi {
     id: string;
     report_id: string;
     actor_user_id: string;
-    action_code: "review" | "close" | "hide_post" | "block";
+    action_code: "review" | "close" | "block";
     reason: string;
-    result: { status: "received" | "reviewing" | "closed"; post_hidden?: boolean; already_deleted?: boolean; blocked_id?: string };
+    result: { status: "received" | "reviewing" | "closed"; blocked_id?: string };
   }
   export interface Record {
     id: string;
