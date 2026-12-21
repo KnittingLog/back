@@ -8,7 +8,9 @@ async function main(): Promise<void> {
     assert.throws(() => Security.identifier(input));
   const password = " 암호 Unicode Password  ";
   assert.equal(Security.password(password), password);
-  for (const input of ["short", "passwordpassword", "a".repeat(129)])
+  assert.equal(Security.password("a".repeat(12)), "a".repeat(12));
+  assert.equal(Security.password("a".repeat(128)), "a".repeat(128));
+  for (const input of ["short", "a".repeat(11), "passwordpassword", "123456789012", "a".repeat(129)])
     assert.throws(() => Security.password(input));
   await assert.rejects(Security.screenPassword(password, true, async () => "unavailable"), Security.ScreeningUnavailable);
   await assert.rejects(Security.screenPassword(password, true, async () => "breached"));

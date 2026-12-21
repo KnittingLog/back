@@ -172,7 +172,7 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | registration | V1-101~104, V1-108 | 가입, 중복 고유값, 동의 버전·시각, 로그인 ID 비공개 |
 | auth_session | V1-105~106, V1-109 | 계정 존재 비노출, 토큰 갱신과 로그아웃 후 갱신 거부 |
 | account_withdrawal | V1-110 | 탈퇴 후 로그인·접근·갱신 거부 |
-| account_validation | 확정 정책 6.3 | 3~32자 식별자·정규화·15~128자 비밀번호·Unicode·공백 원문 보존 |
+| account_validation | 확정 정책 6.3 | 3~32자 식별자·정규화·12~128자 비밀번호·Unicode·공백 원문 보존 |
 | password_recovery | V1-107, 확정 정책 6.3 | 복구 코드 단회 사용·재발급·동시 사용·기존 토큰 무효화 |
 | policy_reconsent | 확정 정책 6.3 | 현재 문서 재동의·동의 시각 보존·유효하지 않은 문서 거부 |
 | versioning | API-VER-001~005 | 업무 v1·버전 누락·미지원 버전 404·기존 모니터 경로 |
