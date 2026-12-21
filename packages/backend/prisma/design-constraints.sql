@@ -69,8 +69,6 @@ ALTER TABLE projects.project_invitations
   CHECK (sender_id <> recipient_id);
 
 ALTER TABLE community.reports
-  ADD CONSTRAINT ck_reports_one_target
-  CHECK ((target_user_id IS NOT NULL) <> (post_id IS NOT NULL)),
   ADD CONSTRAINT ck_reports_other_detail
   CHECK (reason_code <> 'other' OR (detail IS NOT NULL AND length(btrim(detail)) > 0)),
   ADD CONSTRAINT ck_reports_closed_time
@@ -105,12 +103,6 @@ ALTER TABLE projects.project_records
   CHECK ((deleted_at IS NULL) = (deletion_operation_id IS NULL));
 ALTER TABLE projects.record_comments
   ADD CONSTRAINT ck_record_comments_deletion_operation
-  CHECK ((deleted_at IS NULL) = (deletion_operation_id IS NULL));
-ALTER TABLE community.posts
-  ADD CONSTRAINT ck_posts_deletion_operation
-  CHECK ((deleted_at IS NULL) = (deletion_operation_id IS NULL));
-ALTER TABLE community.post_comments
-  ADD CONSTRAINT ck_post_comments_deletion_operation
   CHECK ((deleted_at IS NULL) = (deletion_operation_id IS NULL));
 
 -- 종료한 참여와 처리한 요청은 이력으로 남깁니다. 유효한 관계만 제한합니다.

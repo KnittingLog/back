@@ -32,7 +32,7 @@ BEGIN
       WHERE c.contype = 'f' AND n.nspname IN ('accounts', 'social', 'projects', 'community')) <> 0
   THEN RAISE EXCEPTION '물리 FK가 있습니다'; END IF;
   IF (SELECT count(*) FROM pg_constraint c JOIN pg_namespace n ON n.oid = c.connamespace
-      WHERE c.contype = 'c' AND n.nspname IN ('accounts', 'social', 'projects', 'community')) <> 35
+      WHERE c.contype = 'c' AND n.nspname IN ('accounts', 'social', 'projects', 'community')) <> 32
   THEN RAISE EXCEPTION 'CHECK 개수가 다릅니다'; END IF;
 END $$;
 
@@ -41,7 +41,7 @@ INSERT INTO fixtures SELECT name, gen_random_uuid() FROM unnest(ARRAY[
   'users', 'user_identifiers', 'policy_documents', 'command_receipts', 'stored_objects',
   'friend_requests', 'friendships', 'user_blocks', 'projects', 'project_memberships',
   'project_invitations', 'project_workspaces', 'project_counters', 'project_records',
-  'project_timers', 'workspace_transfers', 'record_comments', 'posts', 'post_comments', 'reports',
+  'project_timers', 'workspace_transfers', 'record_comments', 'reports',
   'auth_attempt_limits'
 ]) AS name;
 
@@ -105,12 +105,6 @@ BEGIN
       WHEN 'record_comments' THEN
         INSERT INTO projects.record_comments(id,record_id,author_id,body,created_by,updated_by)
           VALUES(v_row.id,gen_random_uuid(),v_actor,'검증 댓글',v_actor,v_actor);
-      WHEN 'posts' THEN
-        INSERT INTO community.posts(id,author_id,body,created_by,updated_by)
-          VALUES(v_row.id,v_actor,'검증 게시글',v_actor,v_actor);
-      WHEN 'post_comments' THEN
-        INSERT INTO community.post_comments(id,post_id,author_id,body,created_by,updated_by)
-          VALUES(v_row.id,gen_random_uuid(),v_actor,'검증 댓글',v_actor,v_actor);
       WHEN 'reports' THEN
         INSERT INTO community.reports(id,reporter_id,target_user_id,reason_code,target_snapshot,created_by,updated_by)
           VALUES(v_row.id,v_actor,gen_random_uuid(),'spam','{}',v_actor,v_actor);
@@ -160,7 +154,6 @@ BEGIN
     ('projects','project_timers','started_at = NULL','ck_project_timers_running_time'),
     ('projects','project_timers','status = ''stopped'', started_at = NULL','ck_project_timers_stop_result'),
     ('projects','project_timers','record_id = gen_random_uuid()','ck_project_timers_unfinished_result'),
-    ('community','reports','post_id = gen_random_uuid()','ck_reports_one_target'),
     ('community','reports','reason_code = ''other''','ck_reports_other_detail'),
     ('community','reports','status = ''closed''','ck_reports_closed_time')
   ) AS cases(namespace,model,changes,constraint_name) LOOP
@@ -168,14 +161,14 @@ BEGIN
     PERFORM pg_temp.fn_expect_failure(v_statement,'23514',v_row.constraint_name);
     v_checks := v_checks + 1;
   END LOOP;
-  FOREACH v_table_name IN ARRAY ARRAY['projects','project_workspaces','project_counters','project_records','record_comments','posts','post_comments'] LOOP
+  FOREACH v_table_name IN ARRAY ARRAY['projects','project_workspaces','project_counters','project_records','record_comments'] LOOP
     v_statement := format('UPDATE %I.%I SET deleted_at = now() WHERE id = (SELECT id FROM fixtures WHERE model = %L)',
-      CASE WHEN v_table_name IN ('posts','post_comments') THEN 'community' ELSE 'projects' END,v_table_name,v_table_name);
+      'projects',v_table_name,v_table_name);
     PERFORM pg_temp.fn_expect_failure(v_statement,'23514','ck_' || v_table_name || '_deletion_operation');
     v_checks := v_checks + 1;
   END LOOP;
-  IF v_checks <> 35 THEN RAISE EXCEPTION 'CHECK 테스트 개수가 다릅니다'; END IF;
-  RAISE NOTICE 'CHECK 거부 35개 통과, 물리 FK 0개';
+  IF v_checks <> 32 THEN RAISE EXCEPTION 'CHECK 테스트 개수가 다릅니다'; END IF;
+  RAISE NOTICE 'CHECK 거부 32개 통과, 물리 FK 0개';
 END $$;
 
 DO $$

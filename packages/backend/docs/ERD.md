@@ -909,44 +909,10 @@ Properties as follows:
 
 ```mermaid
 erDiagram
-"posts" {
-  String id PK
-  String author_id FK
-  String body
-  DateTime(3) created_at
-  String created_by
-  DateTime(3) updated_at
-  String updated_by
-  DateTime(3) deleted_at "nullable"
-  String deletion_operation_id "nullable"
-}
-"post_comments" {
-  String id PK
-  String post_id FK
-  String author_id FK
-  String body
-  DateTime(3) created_at
-  String created_by
-  DateTime(3) updated_at
-  String updated_by
-  DateTime(3) deleted_at "nullable"
-  String deletion_operation_id "nullable"
-}
-"post_likes" {
-  String id PK
-  String post_id FK
-  String user_id FK
-  DateTime(3) created_at
-  String created_by
-  DateTime(3) updated_at
-  String updated_by
-  DateTime(3) deleted_at "nullable"
-}
 "reports" {
   String id PK
   String reporter_id FK
-  String target_user_id FK "nullable"
-  String post_id FK "nullable"
+  String target_user_id FK
   e_report_reason reason_code
   String detail "nullable"
   Json target_snapshot
@@ -990,74 +956,16 @@ erDiagram
   String A FK
   String B FK
 }
-"posts" }o--|| "users" : author
-"post_comments" }o--|| "posts" : post
-"post_comments" }o--|| "users" : author
-"post_likes" }o--|| "posts" : post
-"post_likes" }o--|| "users" : user
 "reports" }o--|| "users" : reporter
-"reports" }o--o| "users" : target_user
-"reports" }o--o| "posts" : post
+"reports" }o--|| "users" : target_user
 "report_actions" }o--|| "reports" : report
 "_stored_objectsTousers" }o--|| "users" : users
 ```
 
-### `posts`
-
-피드 게시글입니다. 프로젝트 기록과 별도 콘텐츠입니다.
-프로필 공개 범위와 무관하게 노출합니다. 차단은 별도로 검사합니다.
-초기 버전은 작성과 작성자 삭제를 지원합니다. 게시글 수정은 지원하지 않습니다.
-
-Properties as follows:
-
-- `id`: 행의 UUID 식별자입니다.
-- `author_id`: 콘텐츠를 작성한 사용자의 식별자입니다.
-- `body`: 콘텐츠 본문입니다.
-- `created_at`: 행을 생성한 시각입니다.
-- `created_by`: 서버가 확인한 생성 주체의 식별자입니다.
-- `updated_at`: 행을 최근 변경한 시각입니다.
-- `updated_by`: 서버가 확인한 최근 변경 주체의 식별자입니다.
-- `deleted_at`: 논리삭제 시각입니다. 삭제되지 않았으면 NULL입니다.
-- `deletion_operation_id`: 이 행을 직접 삭제한 작업의 UUID입니다. 복구 시 삭제 시각과 함께 제거합니다.
-
-### `post_comments`
-
-피드 게시글의 댓글입니다. 프로젝트 기록의 댓글과 구분합니다.
-
-Properties as follows:
-
-- `id`: 행의 UUID 식별자입니다.
-- `post_id`: 관련 피드 게시글의 논리 참조 식별자입니다.
-- `author_id`: 콘텐츠를 작성한 사용자의 식별자입니다.
-- `body`: 콘텐츠 본문입니다.
-- `created_at`: 행을 생성한 시각입니다.
-- `created_by`: 서버가 확인한 생성 주체의 식별자입니다.
-- `updated_at`: 행을 최근 변경한 시각입니다.
-- `updated_by`: 서버가 확인한 최근 변경 주체의 식별자입니다.
-- `deleted_at`: 논리삭제 시각입니다. 삭제되지 않았으면 NULL입니다.
-- `deletion_operation_id`: 이 행을 직접 삭제한 작업의 UUID입니다. 부모 삭제로 변경하지 않습니다.
-
-### `post_likes`
-
-사용자별 게시글 좋아요입니다. 취소는 논리삭제로 표시합니다.
-같은 사용자와 게시글의 행을 재사용하는 것은 설계 제안입니다.
-
-Properties as follows:
-
-- `id`: 행의 UUID 식별자입니다.
-- `post_id`: 관련 피드 게시글의 논리 참조 식별자입니다.
-- `user_id`: 관련 사용자의 논리 참조 식별자입니다.
-- `created_at`: 행을 생성한 시각입니다.
-- `created_by`: 서버가 확인한 생성 주체의 식별자입니다.
-- `updated_at`: 행을 최근 변경한 시각입니다.
-- `updated_by`: 서버가 확인한 최근 변경 주체의 식별자입니다.
-- `deleted_at`: 논리삭제 시각입니다. 삭제되지 않았으면 NULL입니다.
-
 ### `reports`
 
 신고 사유와 접수 당시 텍스트 증거입니다. 자동 제재와 사진 증거 사본은 제외합니다.
-사용자 신고는 target_user_id만 지정합니다. 게시글 신고는 post_id만 지정합니다.
-비즈니스 계층은 정확히 한 대상만 지정했는지 검사합니다.
+사용자 신고만 지원합니다. target_user_id를 반드시 지정합니다.
 신고 대상의 접수 당시 내용을 별도로 보존합니다. 대상 변경은 증거를 변경하지 않습니다.
 
 Properties as follows:
@@ -1065,7 +973,6 @@ Properties as follows:
 - `id`: 행의 UUID 식별자입니다.
 - `reporter_id`: 신고를 접수한 사용자의 식별자입니다.
 - `target_user_id`: 사용자 신고 대상의 식별자입니다.
-- `post_id`: 관련 피드 게시글의 논리 참조 식별자입니다.
 - `reason_code`: 신고 사유의 ASCII 코드입니다.
 - `detail`: 신고자가 작성한 상세 내용입니다.
 - `target_snapshot`: 허용한 대상 필드만 보존한 접수 당시 증거입니다. 형식은 설계 문서에서 정의합니다.

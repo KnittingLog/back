@@ -21,7 +21,6 @@
 - 가입에 사용할 정책 문서를 테스트 DB에 먼저 준비해야 합니다. 빈 정책 목록은 FIXTURE_BLOCKED로 실패합니다.
 - 반응 테스트는 확정 코드 `like`를 사용합니다. 신고 테스트는 확정 코드 `spam`을 사용합니다. 등록하지 않은 코드와 내용 없는 `other` 신고는 거부해야 합니다.
 - 각 테스트는 UUID에서 만든 새 qa_ 계정을 생성합니다. 식별자 길이는 32자 이하입니다. 기존 계정과 업무 데이터를 사용하지 않습니다.
-- 피드 커서 검사는 최대 10페이지를 조회합니다. 테스트 게시글을 이 범위에서 찾을 수 있는 전용 피드를 사용해야 합니다.
 - 테스트 데이터의 일괄 삭제를 추가하지 않습니다. 실행 후에는 승인된 범위에서 별도 정리합니다.
 - 테스트 코드의 비밀번호와 인증 토큰은 메모리에만 보관합니다. 진입점은 응답 본문과 오류 객체를 출력하지 않습니다.
 - 운영자 워크플로 테스트는 조정자가 새 격리 DB에서 발급한 `KNITTINGLOG_TEST_OPERATOR_TOKEN`과 `KNITTINGLOG_TEST_OPERATOR_USER_ID`를 사용합니다. 서버의 임시 `KNITTINGLOG_OPERATOR_USER_IDS` 허용 목록과 같은 사용자여야 합니다. 값이 없으면 FIXTURE_BLOCKED입니다. 실제 환경 파일과 운영 설정은 변경하지 않습니다.
@@ -85,7 +84,7 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 - 고유값 중복, 대기 요청 중복과 현재 상태 충돌은 409입니다.
 - 로그인 ID 부재와 비밀번호 불일치는 같은 공개 오류를 반환합니다.
 - 인증 헤더는 Authorization: Bearer 형식을 사용합니다. 공개 사용자 응답에 로그인 ID와 인증 필드를 넣지 않습니다.
-- 피드 목록은 `{ items, next_cursor }`를 반환합니다. 나머지 목록 응답은 배열입니다.
+- 목록 응답은 배열입니다.
 - 인증·가입·공개 정책 조회를 포함한 모든 업무 경로는 `/api/v1`로 시작합니다. 경로 누락·미지원 버전은 404입니다. 자동 버전 선택이나 리다이렉트는 금지합니다.
 - `/monitors/health`, `/monitors/system`, `/monitors/performance`는 기존 운영 경로를 유지합니다. 버전별 모니터 경로를 추가하지 않습니다. 인증 없는 시험 오류 경로는 제공하지 않습니다. `/monitors/system`은 프로세스 실행 인자를 반환하지 않습니다.
 
@@ -110,7 +109,6 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | GET /users?query=… | 공개 계정 ID로 사용자를 검색합니다. 차단 관계를 제외합니다. |
 | GET /users/:id | 공개 기본 정보를 반환합니다. |
 | GET /users/:id/records·statistics | 현재 공개 범위와 친구 관계에 따라 기록과 총 시간을 제한합니다. |
-| GET /users/:id/posts | 프로필 공개 범위와 무관하게 게시글을 반환합니다. 차단된 사용자는 404입니다. |
 | GET·POST /friend-requests | direction·status로 요청을 조회합니다. recipient_id로 요청을 생성합니다. |
 | GET /friend-requests/badge | pending_count를 반환합니다. |
 | POST /friend-requests/:id/accept·reject | 수신자가 요청을 처리합니다. |
@@ -147,23 +145,16 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | PUT·DELETE /records/:id/reactions/:emoji | 자신의 반응을 멱등적으로 등록·해제합니다. |
 | POST /projects/:id/leave | 작업 공간을 이관합니다. 방장은 successor_user_id를 지정합니다. |
 | POST /projects/:id/members/:userId/kick | 방장이 해당 멤버의 작업 공간을 이관합니다. |
-| POST /reports | reason_code·detail과 정확히 한 대상 ID를 받습니다. block_target=true이면 사용자 차단도 처리하고 신고자를 실행 주체로 하는 block 조치를 기록합니다. 자기 자신과 자신의 게시글은 대소문자와 무관하게 400입니다. |
-| POST /posts | body를 받아 작성자·생성 시각을 포함한 게시글을 생성합니다. |
-| GET /feed | limit·cursor를 받아 created_at·UUID 내림차순의 items와 next_cursor를 반환합니다. 현재 차단·삭제 상태를 매 요청에서 확인합니다. |
-| DELETE /posts/:id | 작성자만 게시글을 삭제합니다. PATCH 수정 경로는 지원하지 않습니다. |
-| GET /posts/:id | 현재 차단·삭제 상태를 확인하고 게시글을 반환합니다. |
-| PUT·DELETE /posts/:id/likes | 현재 접근 권한으로 자신의 좋아요를 멱등 등록·해제합니다. PUT은 id·post_id·user_id를 반환합니다. |
-| GET·POST /posts/:id/comments | 현재 접근 권한으로 댓글을 조회·작성합니다. 댓글은 id·post_id·author_id·body를 포함합니다. |
-| DELETE /post-comments/:id | 현재 게시글 접근 권한을 가진 댓글 작성자만 삭제합니다. |
+| POST /reports | reason_code·detail과 target_user_id를 받습니다. block_target=true이면 사용자 차단도 처리하고 신고자를 실행 주체로 하는 block 조치를 기록합니다. 자기 자신은 대소문자와 무관하게 400입니다. |
 | GET /admin/reports | 서버의 UUID 허용 목록과 현재 인증을 확인한 운영자만 신고 목록을 조회합니다. status로 필터합니다. 일반 사용자는 403입니다. |
 | GET /admin/reports/:id | 운영자에게 허용 필드만 포함한 접수 당시 텍스트 증거와 수정 불가 조치 이력을 반환합니다. |
-| POST /admin/reports/:id/actions | 운영자만 operation_id·action_code·reason·expected_status로 review·close·hide_post 조치를 수행합니다. 201과 조치 이력을 반환합니다. 이미 삭제된 게시글의 hide_post는 post_hidden=false·already_deleted=true를 기록합니다. |
+| POST /admin/reports/:id/actions | 운영자만 operation_id·action_code·reason·expected_status로 review·close 조치를 수행합니다. 201과 조치 이력을 반환합니다. |
 
 이관 요청은 operation_id, workspace_id와 expected_version을 포함합니다. 이관 응답은 이력의 id, 작업 공간, 변경 전후 프로젝트·참여 기간과 workspace_version을 반환합니다. 반복 요청은 같은 입력과 같은 결과를 사용합니다. 다른 입력의 작업 식별자 재사용은 409입니다.
 
 카운터와 타이머의 expected_version은 해당 작업 공간의 version입니다. 이전 상태의 명령은 409입니다. 증가·감소는 version 없이 원자적으로 반영합니다. 같은 operation_id와 같은 입력은 저장한 동일 응답을 반환합니다. 다른 입력의 식별자 재사용은 409입니다. 타이머 종료 재시도는 같은 기록을 반환하며 기록을 추가 생성하지 않습니다.
 
-게시글과 게시글 댓글의 author_name은 서버가 현재 작성자 상태에서 생성합니다. 탈퇴 후에도 콘텐츠와 작성자 식별자를 보존하지만 표시 이름은 `탈퇴한 사용자`입니다. 운영 신고 조치는 실행 주체·사유·결과를 저장합니다. 신고 대상의 상태 변경과 삭제는 접수 당시 증거를 변경하지 않습니다. 조치 이력의 수정·삭제 API는 제공하지 않습니다.
+운영 신고 조치는 실행 주체·사유·결과를 저장합니다. 신고 대상의 상태 변경과 삭제는 접수 당시 증거를 변경하지 않습니다. 조치 이력의 수정·삭제 API는 제공하지 않습니다.
 
 ## 요구사항 추적
 
@@ -206,11 +197,6 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | owner_leave_atomicity | V1-505~507, DB-FK-005 | 후임 검증과 방장 양도·이관의 결합 |
 | transfer_comment_race | DB-FK-006, DB-DS-002 | 동시 댓글과 이관의 권한·변경 번호 보호 |
 | report_target | V1-901, DB-DS-005의 대상 조건 | 단일 대상, 거부 요청의 차단 부작용 부재와 선택적 차단 |
-| feed_cursor | V1-801~802, 확정 정책 6.4 | 생성·작성 시각과 UUID 순서·중복 페이지 방지·비공개 프로필 게시글 노출 |
-| post_interactions | V1-208·804~805 | 비공개 프로필 게시글·좋아요 중복 방지·댓글 작성자 권한·차단 우선 |
-| feed_current_block | V1-801·902 | 기존 커서 요청에 현재 차단 상태 적용·제3자 게시글 보존 |
-| post_parent_deletion | V1-803~805 | 게시글 삭제 뒤 조회·댓글·좋아요 거부 |
-| withdrawn_author_display | 확정 정책 6.3 | 탈퇴 후 게시글·댓글·피드 보존과 작성자 표시 익명화 |
 | report_operator_authority | 확정 정책 6.4 | 일반 사용자 신고 목록·증거·조치 거부 |
 | report_operator_workflow | 확정 정책 6.4, DB-DS-005 | 승인한 운영자 검토·숨김·종결·조치 멱등성·텍스트 증거 불변 |
 

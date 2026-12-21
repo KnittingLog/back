@@ -9,7 +9,7 @@ import { MaintenanceAuthorization as A } from "./MaintenanceAuthorization";
 
 export namespace RecoveryProvider {
   export type Uuid = string & tags.Format<"uuid">;
-  export type Kind = "project" | "workspace" | "counter" | "record" | "record_comment" | "post" | "post_comment";
+  export type Kind = "project" | "workspace" | "counter" | "record" | "record_comment";
   export interface Target { kind: Kind; id: Uuid }
   export interface Prepare {
     operation_id: Uuid;
@@ -76,8 +76,8 @@ export namespace RecoveryProvider {
     transfer_snapshot?: ReverseSnapshot;
   }
 
-  const allowed = new Set<Kind>(["project", "workspace", "counter", "record", "record_comment", "post", "post_comment"]);
-  const ordered: Record<Kind, number> = { project: 0, workspace: 1, counter: 2, record: 3, post: 3, record_comment: 4, post_comment: 4 };
+  const allowed = new Set<Kind>(["project", "workspace", "counter", "record", "record_comment"]);
+  const ordered: Record<Kind, number> = { project: 0, workspace: 1, counter: 2, record: 3, record_comment: 4 };
   const stateHash = (value: unknown): string => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
   function keys(value: object, fields: string[]): void { K.keys(value, fields); }
@@ -142,19 +142,6 @@ export namespace RecoveryProvider {
         parentId = comment?.record_id ?? null;
         break;
       }
-      case "post": {
-        const post = await tx.posts.findUnique({ where: { id: target.id } });
-        row = post;
-        ownerId = post?.author_id;
-        parentId = post?.id ?? null;
-        break;
-      }
-      case "post_comment": {
-        const comment = await tx.post_comments.findUnique({ where: { id: target.id } });
-        row = comment;
-        parentId = comment?.post_id ?? null;
-        break;
-      }
     }
     if (!row) K.fail(404, "NOT_FOUND", "복구 대상을 찾을 수 없습니다.");
     if (!ownerId) {
@@ -167,7 +154,7 @@ export namespace RecoveryProvider {
         projectId = work?.project_id ?? null;
         version = work?.version ?? null;
         workspaceVersion = work?.version ?? null;
-      } else if (parentId && target.kind === "post_comment") ownerId = (await tx.posts.findUnique({ where: { id: parentId } }))?.author_id;
+      }
     }
     if (workspaceId && target.kind !== "workspace") {
       const work = await tx.project_workspaces.findUnique({ where: { id: workspaceId } });
@@ -200,16 +187,13 @@ export namespace RecoveryProvider {
         ancestry.push(work);
       }
       if (entry.kind === "record_comment") ancestry.push(await tx.project_records.findUnique({ where: { id: entry.parent_id! } }));
-      if (entry.kind === "post_comment") ancestry.push(await tx.posts.findUnique({ where: { id: entry.parent_id! } }));
       const parent: Target | null = entry.kind === "workspace" ? { kind: "project", id: entry.project_id as Uuid }
         : entry.kind === "counter" || entry.kind === "record" ? { kind: "workspace", id: entry.workspace_id as Uuid }
-          : entry.kind === "record_comment" ? { kind: "record", id: entry.parent_id as Uuid }
-            : entry.kind === "post_comment" ? { kind: "post", id: entry.parent_id as Uuid } : null;
+          : entry.kind === "record_comment" ? { kind: "record", id: entry.parent_id as Uuid } : null;
       if (parent) {
         const live = parent.kind === "project" ? await tx.projects.findFirst({ where: { id: parent.id, deleted_at: null } })
           : parent.kind === "workspace" ? await tx.project_workspaces.findFirst({ where: { id: parent.id, deleted_at: null } })
-            : parent.kind === "record" ? await tx.project_records.findFirst({ where: { id: parent.id, deleted_at: null } })
-              : await tx.posts.findFirst({ where: { id: parent.id, deleted_at: null } });
+            : await tx.project_records.findFirst({ where: { id: parent.id, deleted_at: null } });
         if (!live && !ids.has(`${parent.kind}:${parent.id}`)) K.fail(409, "RECOVERY_PARENT", "현재 부모 또는 부모 복구 승인이 필요합니다.");
       }
       if (entry.photo_object_id) {
@@ -300,8 +284,6 @@ export namespace RecoveryProvider {
         case "counter": await tx.project_counters.update({ where, data: { ...data, version: { increment: 1 } } }); break;
         case "record": await tx.project_records.update({ where, data }); break;
         case "record_comment": await tx.record_comments.update({ where, data }); break;
-        case "post": await tx.posts.update({ where, data }); break;
-        case "post_comment": await tx.post_comments.update({ where, data }); break;
       }
     }
     for (const workspaceId of new Set(current.map((entry) => entry.workspace_id).filter((id): id is string => id !== null)))
