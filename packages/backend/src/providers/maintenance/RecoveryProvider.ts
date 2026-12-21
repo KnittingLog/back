@@ -134,6 +134,7 @@ export namespace RecoveryProvider {
         const record = await tx.project_records.findUnique({ where: { id: target.id } });
         row = record;
         workspaceId = record?.workspace_id ?? null;
+        photoId = record?.photo_object_id ?? null;
         break;
       }
       case "record_comment": {

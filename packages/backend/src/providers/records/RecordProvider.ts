@@ -4,6 +4,7 @@ import type {
   record_reactions,
 } from "@prisma/sdk";
 import { randomUUID } from "node:crypto";
+import type { tags } from "typia";
 
 import { AuthProvider } from "../auth/AuthProvider";
 import { KnittingLogContext as K } from "../common/KnittingLogContext";
@@ -18,6 +19,8 @@ export namespace RecordProvider {
     body: string | null;
     duration_seconds: number;
     recorded_at: string;
+    /** 기록에 붙인 사진의 저장 객체 id. 없으면 null */
+    photo_object_id: string | null;
   }
   export interface Comment {
     id: string;
@@ -38,10 +41,14 @@ export namespace RecordProvider {
     body: string | null;
     duration_seconds: number;
     recorded_at: string;
+    /** 본인이 올린 사진 한 장. 생략하거나 null이면 사진 없음 */
+    photo_object_id?: (string & tags.Format<"uuid">) | null;
   }
   export interface Update {
     body?: string | null;
     duration_seconds?: number;
+    /** 사진 교체는 새 id, 사진 빼기는 null */
+    photo_object_id?: (string & tags.Format<"uuid">) | null;
   }
   export interface Text {
     operation_id?: string;
@@ -57,6 +64,7 @@ export namespace RecordProvider {
     body: row.body,
     duration_seconds: row.duration_seconds,
     recorded_at: row.recorded_at.toISOString(),
+    photo_object_id: row.photo_object_id,
   });
   const commentView = (row: record_comments, author_name: string): Comment => ({
     id: row.id,
@@ -83,6 +91,13 @@ export namespace RecordProvider {
       "INVALID_INPUT",
       "본문의 길이가 올바르지 않습니다.",
     );
+  }
+
+  /** 기록 사진은 작성자 본인이 올린, 삭제되지 않은 저장 객체만 붙일 수 있다 */
+  export async function photo(tx: K.Tx, actorId: string, id: string | null | undefined): Promise<void> {
+    if (id && !await tx.stored_objects.findFirst({
+      where: { id, owner_user_id: actorId, deleted_at: null, purged_at: null },
+    })) K.fail(404, "NOT_FOUND", "사진을 찾을 수 없습니다.");
   }
 
   export async function accessible(tx: K.Tx, actorId: string, id: string) {
@@ -116,7 +131,7 @@ export namespace RecordProvider {
   }
 
   export function create(auth: string | undefined, workspaceId: string, input: Create): Promise<Record> {
-    K.keys(input, ["operation_id", "source", "body", "duration_seconds", "recorded_at"]);
+    K.keys(input, ["operation_id", "source", "body", "duration_seconds", "recorded_at", "photo_object_id"]);
     duration(input.duration_seconds);
     if (input.body !== null && input.body.length > 20_000) K.fail(
       400,
@@ -132,7 +147,8 @@ export namespace RecordProvider {
       const workspace = await K.workspace(tx, actor.id, workspaceId, true);
       return K.command(tx, actor.id, input.operation_id ?? randomUUID(), "record_create", { workspaceId, ...input }, async () => {
         if (workspace.status === "done") K.fail(409, "WORKSPACE_DONE", "완료한 작업 공간에는 새 기록을 추가할 수 없습니다.");
-        const row = await tx.project_records.create({ data: { workspace_id: workspace.id, author_id: actor.id, source: input.source, body: input.body, duration_seconds: input.duration_seconds, recorded_at, ...K.audit(actor.id) } });
+        await photo(tx, actor.id, input.photo_object_id);
+        const row = await tx.project_records.create({ data: { workspace_id: workspace.id, author_id: actor.id, source: input.source, body: input.body, duration_seconds: input.duration_seconds, recorded_at, photo_object_id: input.photo_object_id ?? null, ...K.audit(actor.id) } });
         await K.bump(tx, workspace.id, actor.id);
         return view(row, actor.nickname ?? "");
       });
@@ -140,7 +156,7 @@ export namespace RecordProvider {
   }
 
   export function update(auth: string | undefined, id: string, input: Update): Promise<Record> {
-    K.keys(input, ["body", "duration_seconds"]);
+    K.keys(input, ["body", "duration_seconds", "photo_object_id"]);
     if (input.duration_seconds !== undefined) duration(input.duration_seconds);
     if (input.body !== undefined && input.body !== null && input.body.length > 20_000) K.fail(
       400,
@@ -152,6 +168,7 @@ export namespace RecordProvider {
       const { record, workspace } = await accessible(tx, actor.id, id);
       await K.consent(tx, actor.id);
       if (record.author_id !== actor.id) K.fail(403, "FORBIDDEN", "본인의 기록만 변경할 수 있습니다.");
+      if (input.photo_object_id !== undefined && input.photo_object_id !== record.photo_object_id) await photo(tx, actor.id, input.photo_object_id);
       const updated = await tx.project_records.update({ where: { id }, data: { ...input, ...K.changed(actor.id) } });
       await K.bump(tx, workspace.id, actor.id);
       return view(updated, actor.nickname ?? "");
