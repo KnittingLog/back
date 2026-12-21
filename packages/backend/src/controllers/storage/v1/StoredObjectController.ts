@@ -48,7 +48,7 @@ export class StoredObjectController {
     @core.TypedParam("id") id: S.Uuid,
     @Res({ passthrough: true }) response: Response,
   ): Promise<DownloadBody> {
-    const restored = await S.restoreOriginalBytes(authorization, id, configuredStorageAdapters(), MAXIMUM_UPLOAD_BYTES);
+    const restored = await S.readViewable(authorization, id, configuredStorageAdapters(), MAXIMUM_UPLOAD_BYTES);
     response.setHeader("Cache-Control", "private, no-store");
     return { data_base64: restored.bytes.toString("base64"), byte_size: Number(restored.byteSize) };
   }

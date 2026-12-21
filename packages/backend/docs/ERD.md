@@ -772,6 +772,7 @@ erDiagram
   String body "nullable"
   Int duration_seconds
   DateTime(3) recorded_at
+  String photo_object_id FK "nullable"
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
@@ -863,6 +864,7 @@ Properties as follows:
 - `body`: 콘텐츠 본문입니다.
 - `duration_seconds`: 작업 시간의 저장 단위는 초로 제안합니다. 음수는 거부합니다.
 - `recorded_at`: 작업 기록의 기준 시각입니다.
+- `photo_object_id`: 기록에 붙인 사진 한 장의 저장 객체 식별자입니다. 사진이 없으면 NULL입니다.
 - `created_at`: 행을 생성한 시각입니다.
 - `created_by`: 서버가 확인한 생성 주체의 식별자입니다.
 - `updated_at`: 행을 최근 변경한 시각입니다.

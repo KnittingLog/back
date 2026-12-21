@@ -650,6 +650,8 @@ model project_records {
   duration_seconds      Int
   /// 작업 기록의 기준 시각입니다.
   recorded_at           DateTime        @db.Timestamptz(3)
+  /// 기록에 붙인 사진 한 장의 저장 객체 식별자입니다. 사진이 없으면 NULL입니다.
+  photo_object_id       String?         @db.Uuid
   /// 행을 생성한 시각입니다.
   created_at            DateTime        @default(now()) @db.Timestamptz(3)
   /// 서버가 확인한 생성 주체의 식별자입니다.
@@ -665,6 +667,7 @@ model project_records {
 
   workspace project_workspaces @relation(fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   author    users              @relation(fields: [author_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo     stored_objects?    @relation("record_photo", fields: [photo_object_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
   comments  record_comments[]
   reactions record_reactions[]
   timer     project_timers?
@@ -672,6 +675,7 @@ model project_records {
   @@index([workspace_id, recorded_at, id], map: "ix_project_records_workspace_time")
   @@index([author_id, recorded_at, id], map: "ix_project_records_author_time")
   @@index([deletion_operation_id], map: "ix_project_records_deletion_operation")
+  @@index([photo_object_id], map: "ix_project_records_photo")
   @@schema("projects")
 }
 
@@ -814,9 +818,10 @@ model stored_objects {
   /// 실제 파일 제거를 확인한 시각입니다. 제거 실패 시 NULL을 유지합니다.
   purged_at     DateTime? @db.Timestamptz(3)
 
-  profiles       users[]    @relation("profile_photo")
-  project_covers projects[] @relation("cover_photo")
-  owner          users      @relation("stored_object_owner", fields: [owner_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profiles       users[]           @relation("profile_photo")
+  project_covers projects[]        @relation("cover_photo")
+  record_photos  project_records[] @relation("record_photo")
+  owner          users             @relation("stored_object_owner", fields: [owner_user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
 
   @@unique([storage_code, object_key], map: "ux_stored_objects_storage_key")
   @@index([owner_user_id], map: "ix_stored_objects_owner")

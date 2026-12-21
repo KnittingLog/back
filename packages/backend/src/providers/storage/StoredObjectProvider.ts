@@ -5,6 +5,7 @@ import { v5 as uuidV5 } from "uuid";
 import { AuthProvider } from "../auth/AuthProvider";
 import { KnittingLogContext as K } from "../common/KnittingLogContext";
 import { MaintenanceAuthorization as A } from "../maintenance/MaintenanceAuthorization";
+import { RecordProvider } from "../records/RecordProvider";
 import { assertPurgeEligible, RetentionInventory, unavailableRetentionInventory, verifyStoredObject } from "./StorageConfiguration";
 import { StoragePort, StoredBytes } from "./StoragePort";
 
@@ -93,15 +94,17 @@ export namespace StoredObjectProvider {
     if (!restores || restores.count > 0n) K.fail(409, "RESTORE_PENDING", "완료를 확인하지 못한 파일 복원이 있어 제거할 수 없습니다.");
     const users = await tx.users.count({ where: { profile_photo_object_id: row.id, deleted_at: null } });
     const projects = await tx.projects.findMany({ where: { cover_photo_object_id: row.id }, select: { deleted_at: true } });
-    const activeProjects = projects.filter((project) => project.deleted_at === null).length;
-    const recoveryEnds = projects.flatMap((project) => project.deleted_at ? [new Date(project.deleted_at.getTime() + 30 * 86400_000)] : []);
+    const records = await tx.project_records.findMany({ where: { photo_object_id: row.id }, select: { deleted_at: true } });
+    const holders = [...projects, ...records];
+    const activeHolders = holders.filter((holder) => holder.deleted_at === null).length;
+    const recoveryEnds = holders.flatMap((holder) => holder.deleted_at ? [new Date(holder.deleted_at.getTime() + 30 * 86400_000)] : []);
     const recoverableContentUntil = recoveryEnds.length ? new Date(Math.max(...recoveryEnds.map((date) => date.getTime()))) : null;
     const proof = await inventory.inspect({ ...bytes(row), storageCode: row.storage_code });
     if (!proof || proof.storageCode !== row.storage_code || proof.objectKey !== row.object_key || proof.sha256 !== row.sha256 || proof.byteSize !== row.byte_size)
       K.fail(409, "BACKUP_EVIDENCE_UNAVAILABLE", "검증된 파일 백업 보존 증거가 없어 제거할 수 없습니다.");
     try {
       assertPurgeEligible({
-        now: new Date(), currentReferenceCount: users + activeProjects,
+        now: new Date(), currentReferenceCount: users + activeHolders,
         recoverableContentUntil, retainedBackupReferenceThrough: proof.retainUntil,
         backupEvidenceScannedAt: proof.scannedAt, backupEvidenceCoversThrough: proof.coversThrough,
         objectKey: proof.objectKey, sha256: proof.sha256,
@@ -157,6 +160,43 @@ export namespace StoredObjectProvider {
       if (currentActor.id !== actor.id) K.fail(401, "UNAUTHORIZED", "유효한 계정이 필요합니다.");
       const row = await tx.stored_objects.findFirst({ where: { id, owner_user_id: actor.id, deleted_at: null, purged_at: null } });
       if (!row) K.fail(404, "NOT_FOUND", "파일을 찾을 수 없습니다.");
+      return row;
+    });
+    const adapter = adapters.get(row.storage_code);
+    if (!adapter) K.fail(503, "STORAGE_UNAVAILABLE", "저장 위치를 확인할 수 없습니다.");
+    return { bytes: await verifyStoredObject(adapter, bytes(row), maximumBytes), sha256: row.sha256, byteSize: row.byte_size };
+  }
+
+  /**
+   * 사진을 볼 수 있는 사람: 올린 본인, 그 사진이 대표 사진인 프로젝트의 현재 멤버,
+   * 그 사진이 붙은 기록을 볼 수 있는 멤버(차단 관계 제외).
+   */
+  async function viewable(tx: K.Tx, actorId: string, row: stored_objects): Promise<boolean> {
+    if (row.owner_user_id === actorId) return true;
+    const cover = await tx.projects.count({ where: {
+      cover_photo_object_id: row.id, deleted_at: null, terminated_at: null,
+      memberships: { some: { user_id: actorId, left_at: null, deleted_at: null } },
+    } });
+    if (cover > 0) return true;
+    const records = await tx.project_records.findMany({ where: { photo_object_id: row.id, deleted_at: null }, select: { id: true } });
+    for (const record of records) {
+      try {
+        await RecordProvider.accessible(tx, actorId, record.id);
+        return true;
+      } catch {
+        // 이 기록은 볼 수 없다. 다음 기록을 확인한다.
+      }
+    }
+    return false;
+  }
+
+  /** 앱 화면에 보여 줄 사진 바이트. 본인 사진이 아니어도 같은 프로젝트에서 보이는 사진이면 읽을 수 있다. */
+  export async function readViewable(authorization: string | undefined, id: string, adapters: ReadonlyMap<string, StoragePort>, maximumBytes: number): Promise<{ bytes: Buffer; sha256: string; byteSize: bigint }> {
+    const row = await K.transaction(async (tx) => {
+      const actor = await AuthProvider.actor(authorization, tx);
+      await K.active(tx, actor.id);
+      const row = await tx.stored_objects.findFirst({ where: { id, deleted_at: null, purged_at: null } });
+      if (!row || !await viewable(tx, actor.id, row)) K.fail(404, "NOT_FOUND", "파일을 찾을 수 없습니다.");
       return row;
     });
     const adapter = adapters.get(row.storage_code);

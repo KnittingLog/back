@@ -25,6 +25,7 @@
 - [ ] 배포 구성 (Dockerfile, Pulumi + TypeScript 리소스, 운영 PostgreSQL)
 - [ ] 도메인과 HTTPS. 앱의 `EXPO_PUBLIC_API_URL`을 운영 주소로 설정
 - [ ] 버전 관리되는 DB 마이그레이션 도입 (지금은 마이그레이션 폴더 없음)
+  - 이미 만들어 둔 로컬 DB에는 기록 사진 칸을 직접 추가해야 합니다: `ALTER TABLE projects.project_records ADD COLUMN photo_object_id uuid; CREATE INDEX ix_project_records_photo ON projects.project_records(photo_object_id);`
 - [ ] 운영 비밀값 생성과 보관 (`SYSTEM_PASSWORD`, DB 비밀번호, 토큰 서명 키)
 - [ ] 운영 서버에서 Pwned Passwords 접속 확인 (`MODE=real`에서 닿지 못하면 가입 실패)
 - [ ] DB·파일 백업과 격리 복원 테스트 (목표: 손실 15분 이내, 복구 4시간 이내)
@@ -64,7 +65,8 @@
 - [ ] 차단한 사람과 같은 프로젝트에 있을 때 기록·댓글을 어디까지 보여 줄지
 - [ ] 탈퇴한 멤버의 기록을 공동 프로젝트에서 표시하는 방식
 - [x] 피드(게시글·댓글·좋아요·게시글 신고) 제거, 프로젝트 앨범으로 대체 (2026-12-21 결정)
-- [ ] 앱에서 뺀 기능(기록 사진, 보낸 초대 목록 등)의 출시 범위
+- [x] 기록 사진: 기록마다 사진 한 장을 선택해서 붙일 수 있게 추가 (앨범 선택·카메라 촬영, 같은 프로젝트 멤버에게 보임) (2026-12-21)
+- [ ] 앱에서 뺀 나머지 기능(보낸 초대 목록 등)의 출시 범위
 
 ## 7. 출시 직후 보강
 
