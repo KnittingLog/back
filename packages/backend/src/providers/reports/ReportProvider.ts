@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { AuthProvider } from "../auth/AuthProvider";
 import { KnittingLogContext as K } from "../common/KnittingLogContext";
 import { SocialProvider } from "../social/SocialProvider";
+import { ReportNotifier } from "./ReportNotifier";
 
 export namespace ReportProvider {
   export interface Input {
@@ -48,12 +49,18 @@ export namespace ReportProvider {
     source_updated_at: string;
   }
   export interface Detail extends Receipt {
+    /** 신고한 사용자의 현재 계정 ID·닉네임. 탈퇴했으면 null */
+    reporter: { handle: string | null; nickname: string | null } | null;
+    created_at: string;
     target_snapshot: Evidence;
     actions: Action[];
   }
+  export interface OperatorStatus {
+    report_operator: boolean;
+  }
 
-  async function operator(tx: K.Tx, authorization: string | undefined): Promise<string> {
-    const actor = await AuthProvider.actor(authorization, tx);
+  /** 운영자 허용 목록에 있는지. 목록이 비었거나 형식이 틀리면 아무도 운영자가 아니다 */
+  function isOperator(userId: string): boolean {
     const configured = process.env.KNITTINGLOG_OPERATOR_USER_IDS;
     const ids = configured?.split(",").map((id) =>
       id.trim().toLowerCase(),
@@ -61,10 +68,23 @@ export namespace ReportProvider {
     const valid = ids.length > 0 && ids.every((id) =>
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id),
     );
-    if (!valid || !ids.includes(actor.id)) {
+    return valid && ids.includes(userId.toLowerCase());
+  }
+
+  async function operator(tx: K.Tx, authorization: string | undefined): Promise<string> {
+    const actor = await AuthProvider.actor(authorization, tx);
+    if (!isOperator(actor.id)) {
       K.fail(403, "FORBIDDEN", "신고 운영 권한이 필요합니다.");
     }
     return actor.id;
+  }
+
+  /** 로그인한 사용자가 신고 운영자인지. 앱이 신고 관리 메뉴를 보여 줄지 정할 때 쓴다 */
+  export async function status(authorization: string | undefined): Promise<OperatorStatus> {
+    return K.transaction(async (tx) => {
+      const actor = await AuthProvider.actor(authorization, tx);
+      return { report_operator: isOperator(actor.id) };
+    });
   }
 
   function evidence(row: reports): Evidence {
@@ -106,8 +126,11 @@ export namespace ReportProvider {
     result: row.result as Action["result"],
   });
   async function detail(tx: K.Tx, row: reports): Promise<Detail> {
+    const reporter = await tx.users.findFirst({ where: { id: row.reporter_id, deleted_at: null } });
     return { id: row.id, reporter_id: row.reporter_id, target_user_id: row.target_user_id,
       reason_code: row.reason_code, detail: row.detail, status: row.status,
+      reporter: reporter ? { handle: reporter.handle, nickname: reporter.nickname } : null,
+      created_at: row.created_at.toISOString(),
       target_snapshot: evidence(row), actions: (await tx.report_actions.findMany({ where: { report_id: row.id },
         orderBy: [{ created_at: "asc" }, { id: "asc" }],
       })).map(actionView) };
@@ -186,7 +209,7 @@ export namespace ReportProvider {
       "INVALID_INPUT",
       "기타 신고는 상세 내용을 입력해야 합니다.",
     );
-    return K.transaction(async (tx) => {
+    const saved = await K.transaction(async (tx) => {
       const actor = await AuthProvider.actor(authorization, tx);
       await K.consent(tx, actor.id);
       const user = await tx.users.findFirst({ where: { id: userId, deleted_at: null } });
@@ -209,8 +232,18 @@ export namespace ReportProvider {
           ...K.audit(actor.id),
         } });
       }
-      return { id: row.id, reporter_id: row.reporter_id, target_user_id: row.target_user_id,
+      const receipt: Receipt = { id: row.id, reporter_id: row.reporter_id, target_user_id: row.target_user_id,
         reason_code: row.reason_code, detail: row.detail, status: row.status };
+      const notice: ReportNotifier.Report = {
+        id: row.id, reason_code: row.reason_code, detail: row.detail, blocked: !!input.block_target,
+        created_at: row.created_at,
+        reporter: { id: actor.id, handle: actor.handle, nickname: actor.nickname },
+        target: { id: user.id, handle: user.handle, nickname: user.nickname, biography: user.biography },
+      };
+      return { receipt, notice };
     });
+    // 저장이 끝난 뒤 운영자에게 알린다. 응답을 기다리게 하지 않고, 실패해도 신고는 유지된다
+    void ReportNotifier.notify(saved.notice);
+    return saved.receipt;
   }
 }

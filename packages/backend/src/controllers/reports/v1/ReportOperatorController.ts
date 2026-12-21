@@ -11,6 +11,12 @@ export class ReportOperatorController {
     return R.queue(authorization, query);
   }
 
+  /** 로그인한 사용자가 신고 운영자인지 (403 없이 알려 준다) */
+  @core.TypedRoute.Get("permission")
+  public permission(@Headers("authorization") authorization: string | undefined): Promise<R.OperatorStatus> {
+    return R.status(authorization);
+  }
+
   @core.TypedRoute.Get(":id")
   public inspect(@Headers(
     "authorization",
