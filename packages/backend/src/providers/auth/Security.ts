@@ -15,6 +15,8 @@ export namespace Security {
   // 로컬 기본 차단 목록입니다. 운영 모드는 유출 비밀번호 제공자도 검사합니다.
   const prohibited = new Set([
     "password",
+    "123456789012",
+    "qwertyuiopas",
     "passwordpassword",
     "password123456789",
     "123456789012345",
@@ -24,7 +26,7 @@ export namespace Security {
   ]);
   export function password(value: string): string {
     const length = [...value].length;
-    if (length < 15 || length > 128 || prohibited.has(
+    if (length < 12 || length > 128 || prohibited.has(
       value.toLowerCase().trim(),
     ))
       throw new Error("비밀번호가 허용된 보안 기준을 충족하지 않습니다.");
