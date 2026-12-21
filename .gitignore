@@ -75,3 +75,6 @@ openai.json
 
 # Keep the upstream Prisma migration ignore policy until the owner decides otherwise.
 **/node-compile-cache/
+
+# 데모 메일 저장 폴더 (신고 알림 outbox)
+mail-outbox/

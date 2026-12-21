@@ -35,6 +35,12 @@ export namespace ReportProvider {
     reason_code: "abuse" | "inappropriate" | "other" | "privacy" | "spam";
     detail: null | string;
     status: "closed" | "received" | "reviewing";
+
+    /**
+     * 신고한 사용자의 현재 계정 ID·닉네임. 탈퇴했으면 null
+     */
+    reporter: null | { handle: null | string; nickname: null | string };
+    created_at: string;
     target_snapshot: ReportProvider.Evidence;
     actions: ReportProvider.Action[];
   };
@@ -56,6 +62,7 @@ export namespace ReportProvider {
       blocked_id?: undefined | string;
     };
   };
+  export type OperatorStatus = { report_operator: boolean };
   export type ActionInput = {
     operation_id: string &
       tags.TagBase<{
