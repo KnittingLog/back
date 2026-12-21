@@ -32,7 +32,7 @@
 | 중단된 파일 복원의 운영 조정 | 완료가 미확인된 실행 의도는 영구 제거를 차단한다. 원 실행의 종료·바이트 확인과 안전한 해제 도구는 아직 없다. | 안됨 |
 | Pulumi·TypeScript 인프라 | 사용자가 기술 방향을 선택했다. 리소스 구성과 배포는 이번 범위에서 유예했다. | 안됨 |
 | 요구사항 대조 결함 보완 | 멤버 목록 차단 숨김, 유효 초대 기본 조회, 작업 상태 정렬, 탈퇴 시 후임 이관, 기록·댓글 재시도 중복 방지, 댓글·반응의 version 비증가, 신고 차단 조치 기록, 대문자 UUID 자기 관계 거부, 업로드 동의 검사, 모니터 시험 경로 제거, 스키마 준비 경로의 설계 제약 적용을 반영했다. | 반영됨 |
-| 요구사항 해석 필요 항목 | 탈퇴한 멤버의 공동 프로젝트 기록 표시, 게시글 좋아요 상태 조회, 논리삭제한 작업 공간이 있는 재가입은 정책 결정 전까지 현재 동작을 유지한다. | 안됨 |
+| 요구사항 해석 필요 항목 | 탈퇴한 멤버의 공동 프로젝트 기록 표시, 논리삭제한 작업 공간이 있는 재가입은 정책 결정 전까지 현재 동작을 유지한다. | 안됨 |
 
 실행 절차와 안전 경계는 [복구와 파일 수명주기](backend-maintenance.md)를 따른다.
 
@@ -52,7 +52,7 @@
 | 상태·타이머·카운터 | 서버에 타이머 상태를 저장한다. 미완료 타이머가 있으면 done 전환을 거부한다. 종료와 기록 생성을 함께 처리한다. 변경 번호와 작업 식별자를 검사한다. | [작업 공간 구현](../packages/backend/src/providers/workspaces/WorkspaceProvider.ts), [상태·타이머·카운터 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_workspaces.ts). | 클라이언트의 다중 기기 동작·재시도·저장 표시를 검사해야 한다. 부하 조건의 수용은 미검증이다. |
 | 기록·댓글·반응 | 작성자·소유권·현재 접근 권한을 검사한다. done 상태의 기존 기록 변경을 허용한다. 댓글과 반응을 원 기록에 보존한다. | [기록 구현](../packages/backend/src/providers/records/RecordProvider.ts), [기록 API 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_records.ts). | 전체 공개 범위 조합과 새 복구 도구의 권한 경계를 검사해야 한다. |
 | 나가기·추방 이관 | 기존 이관의 식별자와 원자성을 유지한다. 승인된 역이관은 새 참여 기간과 이력을 생성한다. 변경된 상태와 현재 권한 충돌을 거부한다. | [이관 API 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_transfers.ts), [중간 실패 검사](../packages/backend/test/integration/transfer-rollback.ts), [복구·역이관 검사](../packages/backend/test/integration/recovery-lifecycle.ts). | 실제 저장소 사진과 전체 장애 지점의 운영 수용은 별도이다. |
-| 피드·신고 | 피드 커서와 현재 차단 상태를 검사한다. 신고 시 허용한 텍스트 증거를 보존한다. 운영자의 검토·숨김·종결 조치를 기록한다. | [피드 구현](../packages/backend/src/providers/community/CommunityProvider.ts), [신고 구현](../packages/backend/src/providers/reports/ReportProvider.ts), [피드 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_feed.ts), [운영자 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_report_operator.ts). | 운영자 계정·권한 설정과 실제 클라이언트 동작을 운영 대상에서 확인해야 한다. |
+| 신고 | 피드는 제공하지 않는다. 사용자 신고 시 허용한 텍스트 증거를 보존한다. 운영자의 검토·종결 조치를 기록한다. | [신고 구현](../packages/backend/src/providers/reports/ReportProvider.ts), [운영자 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_report_operator.ts). | 운영자 계정·권한 설정과 실제 클라이언트 동작을 운영 대상에서 확인해야 한다. |
 | 삭제·파일 참조 | 승인된 콘텐츠 복구와 물리삭제, Base64 파일 API, 프로필 사진 연결, 실제 바이트 검증과 원래 키 복원을 구현했다. 파일 제거 전에 실행 UUID를 확정한다. | [실행 경계](backend-maintenance.md), [복구 검사](../packages/backend/test/integration/recovery-lifecycle.ts), [파일 검사](../packages/backend/test/integration/storage-lifecycle.ts), [행 물리삭제 검사](../packages/backend/test/integration/content-purge.ts). | 실제 저장소·백업 인벤토리와 운영 보존 정책을 연결해야 한다. 기본 미설정 상태의 영구 제거는 거부한다. |
 | API 버전·SDK | 업무 경로는 `/api/v1`을 사용한다. 미버전·미지원 경로는 JSON 404를 반환한다. 기존 모니터 경로를 유지하고 인증 없는 시험 오류 경로를 제거했다. 실제 OpenAPI 경로의 버전 접두어를 단위 검사한다. SDK와 OpenAPI를 생성한다. 내 참여 이력의 SDK 함수를 단일 호출로 통합했다. | [HTTP 설정](../packages/backend/src/MyBackend.ts), [버전 단위 검사](../packages/backend/test/unit/api-versioning.ts), [실제 SDK 호출](../packages/backend/test/isolated-api.ts), [SDK 절차](sdk-procedure.md). | 최신 업무 SDK의 tarball·외부 소비자를 검사해야 한다. 기존 중첩 호출을 쓰는 클라이언트는 수정해야 한다. 병행 버전의 계약 격리와 구버전 폐기 승인·이관 기록은 별도 관리해야 한다. |
 | 복구 목표 | RPO 15분, RTO 4시간과 보존 기간을 확정했다. 승인 역할과 실행 역할을 문서에 정의했다. | [운영 결정](data-recovery.md#운영-결정). | 실제 백업·복원·측정은 미검증이다. 역할을 실제 담당자와 연결해야 한다. |

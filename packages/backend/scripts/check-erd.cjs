@@ -12,8 +12,8 @@ const expectedModels = [
   "users", "auth_sessions", "policy_documents", "policy_consents",
   "friend_requests", "friendships", "user_blocks", "projects",
   "project_memberships", "project_invitations", "project_counters",
-  "project_records", "record_comments", "record_reactions", "posts",
-  "post_comments", "post_likes", "reports", "project_workspaces",
+  "project_records", "record_comments", "record_reactions",
+  "reports", "project_workspaces",
   "workspace_transfers", "stored_objects",
   "project_timers", "command_receipts", "user_identifiers", "recovery_codes",
   "system_principals", "report_actions",
@@ -24,7 +24,7 @@ const auditColumns = [
 ];
 const contentModels = [
   "projects", "project_workspaces", "project_counters", "project_records",
-  "record_comments", "posts", "post_comments",
+  "record_comments",
 ];
 const expectedChecks = [
   ["accounts", "auth_attempt_limits", "window", "attempt_count BETWEEN 1 AND 11 AND expires_at > window_started_at AND expires_at <= window_started_at + interval '10 minutes'"],
@@ -36,7 +36,6 @@ const expectedChecks = [
   ["social", "friend_requests", "distinct_users", "sender_id <> recipient_id"],
   ["social", "user_blocks", "distinct_users", "blocker_id <> blocked_id"],
   ["projects", "project_invitations", "distinct_users", "sender_id <> recipient_id"],
-  ["community", "reports", "one_target", "(target_user_id IS NOT NULL) <> (post_id IS NOT NULL)"],
   ["projects", "workspace_transfers", "distinct_projects", "from_project_id <> to_project_id"],
   ["projects", "workspace_transfers", "distinct_memberships", "from_membership_id <> to_membership_id"],
   ["projects", "workspace_transfers", "version", "workspace_version > 0"],

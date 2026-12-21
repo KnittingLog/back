@@ -2,7 +2,6 @@ import { Module } from "@nestjs/common";
 
 import { AccountController } from "./accounts/v1/AccountController";
 import { AuthController } from "./auth/v1/AuthController";
-import { CommunityController } from "./community/v1/CommunityController";
 import { RecoveryController } from "./maintenance/v1/RecoveryController";
 import { ContentPurgeController } from "./maintenance/v1/ContentPurgeController";
 import { PolicyController } from "./policies/v1/PolicyController";
@@ -33,7 +32,6 @@ import { StoredObjectController } from "./storage/v1/StoredObjectController";
     CounterController,
     RecordController,
     RecordCommentController,
-    CommunityController,
     ReportController,
     ReportOperatorController,
     RecoveryController,

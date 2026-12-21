@@ -14,7 +14,6 @@ import type { AuthProvider } from "../../../../structures/AuthProvider";
 export * as me from "./me/index";
 export * as records from "./records/index";
 export * as statistics from "./statistics/index";
-export * as posts from "./posts/index";
 
 /**
  * @controller AccountController.search

@@ -5,7 +5,7 @@ import { MaintenanceAuthorization as A } from "./MaintenanceAuthorization";
 
 export namespace ContentPurgeProvider {
   export type Uuid = string & tags.Format<"uuid">;
-  export type Kind = "project" | "workspace" | "counter" | "record" | "record_comment" | "post" | "post_comment";
+  export type Kind = "project" | "workspace" | "counter" | "record" | "record_comment";
   export interface Target { kind: Kind; id: Uuid }
   export interface PrepareInput {
     operation_id: Uuid;
@@ -33,7 +33,7 @@ export namespace ContentPurgeProvider {
     retain_until: string;
   }
   export interface ParentSnapshot {
-    kind: "project" | "workspace" | "record" | "post";
+    kind: "project" | "workspace" | "record";
     id: string;
     updated_at: string;
     deleted_at: string | null;
@@ -42,7 +42,7 @@ export namespace ContentPurgeProvider {
     version: number | null;
   }
   export interface DependencySnapshot {
-    kind: "workspace" | "membership" | "invitation" | "transfer" | "counter" | "record" | "timer" | "record_comment" | "reaction" | "post_comment" | "like" | "report";
+    kind: "workspace" | "membership" | "invitation" | "transfer" | "counter" | "record" | "timer" | "record_comment" | "reaction";
     ids: string[];
   }
   export interface RetentionInventoryTarget {
@@ -84,8 +84,8 @@ export namespace ContentPurgeProvider {
   type DbJson = string | number | boolean | null | { [key: string]: DbJson | DbJson[] } | DbJson[];
 
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  const kinds = new Set<Kind>(["project", "workspace", "counter", "record", "record_comment", "post", "post_comment"]);
-  const order: Record<Kind, number> = { project: 0, workspace: 1, counter: 2, record: 3, post: 3, record_comment: 4, post_comment: 4 };
+  const kinds = new Set<Kind>(["project", "workspace", "counter", "record", "record_comment"]);
+  const order: Record<Kind, number> = { project: 0, workspace: 1, counter: 2, record: 3, record_comment: 4 };
   const MAX_APPROVAL_MS = 24 * 60 * 60_000;
   const INVENTORY_MAX_AGE_MS = 5 * 60_000;
   let retentionInventory: ContentRetentionInventory | undefined;
@@ -166,12 +166,12 @@ export namespace ContentPurgeProvider {
     return Number.isFinite(milliseconds) && new Date(milliseconds).toISOString() === value;
   }
   function isSnapshot(value: JsonValue): value is JsonObject {
-    const depKinds = ["workspace", "membership", "invitation", "transfer", "counter", "record", "timer", "record_comment", "reaction", "post_comment", "like", "report"];
+    const depKinds = ["workspace", "membership", "invitation", "transfer", "counter", "record", "timer", "record_comment", "reaction"];
     const target = isObject(value) ? value.target : undefined;
     const parent = isObject(value) ? value.parent : undefined;
     const dependencies = isObject(value) && Array.isArray(value.dependencies) ? value.dependencies : undefined;
     const parentValid = parent === null || (isObject(parent) && exactKeys(parent, ["kind", "id", "updated_at", "deleted_at", "owner_user_id", "project_id", "version"]) &&
-      ["project", "workspace", "record", "post"].includes(String(parent.kind)) && typeof parent.id === "string" && uuid(parent.id) && validIso(parent.updated_at) &&
+      ["project", "workspace", "record"].includes(String(parent.kind)) && typeof parent.id === "string" && uuid(parent.id) && validIso(parent.updated_at) &&
       (parent.deleted_at === null || validIso(parent.deleted_at)) && typeof parent.owner_user_id === "string" && uuid(parent.owner_user_id) &&
       (parent.project_id === null || typeof parent.project_id === "string" && uuid(parent.project_id)) && (parent.version === null || Number.isSafeInteger(parent.version)));
     return isObject(value) && exactKeys(value, ["target", "deletion_operation_id", "deleted_at", "updated_at", "owner_user_ids", "parent", "version", "workspace_version", "dependencies", "inventory_id", "inventory_scanned_at", "inventory_covers_through", "retain_until"]) &&
@@ -217,13 +217,7 @@ export namespace ContentPurgeProvider {
           await list(await tx.record_reactions.findMany({ where: { record_id: id }, select: { id: true } }), "reaction"),
           await list(await tx.project_timers.findMany({ where: { record_id: id }, select: { id: true } }), "timer"),
         ];
-      case "post":
-        return [
-          await list(await tx.post_comments.findMany({ where: { post_id: id }, select: { id: true } }), "post_comment"),
-          await list(await tx.post_likes.findMany({ where: { post_id: id }, select: { id: true } }), "like"),
-          await list(await tx.reports.findMany({ where: { post_id: id }, select: { id: true } }), "report"),
-        ];
-      case "counter": case "record_comment": case "post_comment": return [];
+      case "counter": case "record_comment": return [];
     }
   }
 
@@ -239,11 +233,6 @@ export namespace ContentPurgeProvider {
         if (!row) return fail(409, "PURGE_PARENT", "현재 부모 기록을 찾을 수 없습니다.");
         const workspace = await tx.project_workspaces.findUniqueOrThrow({ where: { id: row.workspace_id }, select: { project_id: true } });
         return { kind: "record", id: row.id, project_id: workspace.project_id, owner_user_id: row.author_id, updated_at: row.updated_at.toISOString(), deleted_at: row.deleted_at?.toISOString() ?? null, version: null };
-      }
-      case "post": {
-        const row = await tx.posts.findUnique({ where: { id }, select: { id: true, author_id: true, updated_at: true, deleted_at: true } });
-        if (!row) return fail(409, "PURGE_PARENT", "현재 부모 게시글을 찾을 수 없습니다.");
-        return { kind: "post", id: row.id, project_id: null, owner_user_id: row.author_id, updated_at: row.updated_at.toISOString(), deleted_at: row.deleted_at?.toISOString() ?? null, version: null };
       }
       case "workspace": {
         const row = await tx.project_workspaces.findUnique({ where: { id }, select: { id: true, project_id: true, owner_user_id: true, updated_at: true, deleted_at: true, version: true } });
@@ -295,18 +284,6 @@ export namespace ContentPurgeProvider {
         const workspace = await tx.project_workspaces.findUnique({ where: { id: record.workspace_id }, select: { owner_user_id: true, version: true } });
         if (!workspace) return fail(409, "PURGE_PARENT", "현재 부모 작업 공간을 찾을 수 없습니다.");
         deletedAt = row.deleted_at; updatedAt = row.updated_at; owners = [row.author_id, record.author_id, workspace.owner_user_id].sort((left, right) => left.localeCompare(right)); parentId = row.record_id; workspaceVersion = workspace.version; parent = await parentSnapshot(tx, "record", row.record_id); break;
-      }
-      case "post": {
-        const row = await tx.posts.findUnique({ where: { id: target.id }, select: { author_id: true, deleted_at: true, deletion_operation_id: true, updated_at: true } });
-        if (!row || row.deletion_operation_id !== deletionOperationId) return fail(409, "PURGE_STATE", "삭제 작업 식별자가 대상과 일치하지 않습니다.");
-        deletedAt = row.deleted_at; updatedAt = row.updated_at; owners = [row.author_id]; break;
-      }
-      case "post_comment": {
-        const row = await tx.post_comments.findUnique({ where: { id: target.id }, select: { post_id: true, author_id: true, deleted_at: true, deletion_operation_id: true, updated_at: true } });
-        if (!row || row.deletion_operation_id !== deletionOperationId) return fail(409, "PURGE_STATE", "삭제 작업 식별자가 대상과 일치하지 않습니다.");
-        const post = await tx.posts.findUnique({ where: { id: row.post_id }, select: { author_id: true } });
-        if (!post) return fail(409, "PURGE_PARENT", "현재 부모 게시글을 찾을 수 없습니다.");
-        deletedAt = row.deleted_at; updatedAt = row.updated_at; owners = [row.author_id, post.author_id].sort((left, right) => left.localeCompare(right)); parentId = row.post_id; parent = await parentSnapshot(tx, "post", row.post_id); break;
       }
     }
     if (!deletedAt) return fail(409, "PURGE_STATE", "삭제된 콘텐츠만 물리 삭제할 수 있습니다.");
@@ -388,8 +365,6 @@ export namespace ContentPurgeProvider {
       case "counter": count = (await tx.project_counters.deleteMany({ where })).count; break;
       case "record": count = (await tx.project_records.deleteMany({ where })).count; break;
       case "record_comment": count = (await tx.record_comments.deleteMany({ where })).count; break;
-      case "post": count = (await tx.posts.deleteMany({ where })).count; break;
-      case "post_comment": count = (await tx.post_comments.deleteMany({ where })).count; break;
     }
     if (count !== 1) fail(409, "PURGE_STATE", "물리 삭제 직전에 대상 상태가 변경되었습니다.");
   }

@@ -53,7 +53,7 @@ pnpm check:evidence
 상태 전이와 피드·신고의 기존 구현 및 API 테스트에 실제 동작을 설명하는 `@evidence`를 연결해 경고를 20개에서 18개로 줄였다. 이후 DB 적용 범위와 네이밍의 실행 근거를 연결해 16개로 줄였다. 검사 수준과 제외 범위는 바꾸지 않았다.
 
 - 상태 전이: [WorkspaceProvider](../packages/backend/src/providers/workspaces/WorkspaceProvider.ts), [업무 상태·타이머 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_workspaces.ts).
-- 피드·신고: [CommunityProvider](../packages/backend/src/providers/community/CommunityProvider.ts), [ReportProvider](../packages/backend/src/providers/reports/ReportProvider.ts), [피드 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_feed.ts), [운영자 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_report_operator.ts).
+- 신고: [ReportProvider](../packages/backend/src/providers/reports/ReportProvider.ts), [운영자 검사](../packages/backend/test/features/api/knittinglog/test_api_knittinglog_report_operator.ts).
 - DB 적용 범위·네이밍: [ERD 저장 계약 검사](../packages/backend/test/unit/erd-contract.ts)가 기존 DMMF·생성 SQL 검사를 직접 실행한다. 이 검사는 실제 DB 연결과 운영 DDL 승인을 대신하지 않는다.
 
 16개는 H2·H3 단위의 근거 연결 누락이다. 16개 기능이 모두 미구현이라는 뜻은 아니다. 일부 제목에는 구현한 조항과 미검증 조항이 함께 있다. 포괄 태그나 미충족 상태표의 인용만으로 경고를 없애지 않는다. 사용자는 상태표가 아니라 실제 미충족 사항의 해소를 요청했다.
