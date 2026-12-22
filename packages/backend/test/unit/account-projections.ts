@@ -18,6 +18,7 @@ async function main(): Promise<void> {
       id: "00000000-0000-4000-8000-000000000002", workspace_id: "00000000-0000-4000-8000-000000000003",
       author_id: user.id, source: "manual", body: "작업 기록", duration_seconds: 60,
       recorded_at: new Date("2026-10-09T00:00:00.000Z"), author: user,
+      photo_object_id: "00000000-0000-4000-8000-000000000004",
     }] },
     policy_consents: { findMany: async (query: { orderBy: unknown }) => {
       assert.deepEqual(query.orderBy, [{ agreed_at: "asc" }, { policy_document_id: "asc" }, { id: "asc" }]);
@@ -29,15 +30,17 @@ async function main(): Promise<void> {
     K.transaction = async <T>(work: (connection: K.Tx) => Promise<T>): Promise<T> => work(tx);
     const rows = await AccountProvider.records(`Bearer ${"t".repeat(43)}`);
     assert.equal((rows[0] as unknown as { author_name: string }).author_name, user.nickname);
+    // 내 기록에는 사진 id가 함께 온다 (홈 뜨개 달력)
+    assert.equal(rows[0]!.photo_object_id, "00000000-0000-4000-8000-000000000004");
     assert.ok(!JSON.stringify(rows).includes(user.password_hash));
     assert.deepEqual(await PolicyProvider.consents(tx, user.id), []);
   } finally {
     K.transaction = transaction;
   }
-  console.log("PASS account author label and deterministic policy consent order");
+  console.log("PASS account author label, own record photo and deterministic policy consent order");
 }
 
 main().catch(() => {
-  console.error("FAIL account author label and deterministic policy consent order");
+  console.error("FAIL account author label, own record photo and deterministic policy consent order");
   process.exitCode = 1;
 });
