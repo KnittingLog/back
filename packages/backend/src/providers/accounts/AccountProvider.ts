@@ -10,7 +10,6 @@ export namespace AccountProvider {
     handle?: string;
     nickname?: string;
     biography?: string | null;
-    visibility?: "public" | "friends" | "private";
     profile_photo_object_id?: (string & tags.Format<"uuid">) | null;
   }
   export interface PolicyConsentInput {
@@ -69,7 +68,7 @@ export namespace AccountProvider {
   }
 
   export function update(authorization: string | undefined, input: Update): Promise<AuthProvider.User> {
-    K.keys(input, ["handle", "nickname", "biography", "visibility", "profile_photo_object_id"]);
+    K.keys(input, ["handle", "nickname", "biography", "profile_photo_object_id"]);
     return K.transaction(async (tx) => {
       const actor = await AuthProvider.actor(authorization, tx);
       await K.consent(tx, actor.id);
@@ -91,7 +90,7 @@ export namespace AccountProvider {
       const updated = await tx.users.update({ where: { id: actor.id }, data: {
         handle, ...(nickname === undefined ? {} : { nickname }),
         ...(input.biography === undefined ? {} : { biography: input.biography }),
-        ...(input.visibility === undefined ? {} : { visibility: input.visibility }), ...K.changed(actor.id),
+        ...K.changed(actor.id),
         ...(input.profile_photo_object_id === undefined ? {} : { profile_photo_object_id: input.profile_photo_object_id }),
       } });
       return K.publicUser(updated);
@@ -155,20 +154,11 @@ export namespace AccountProvider {
 
   async function visibleRecords(tx: K.Tx, actorId: string, targetId: string): Promise<Record[]> {
     const target = await visibleUser(tx, actorId, targetId);
-    if (actorId !== targetId && target.visibility !== "public") {
-      const [low, high] = [actorId, targetId].sort((a, b) =>
-        a.localeCompare(b),
-      );
-      const friends = target.visibility === "friends" && await tx.friendships.findFirst(
-        {
-          where: { user_low_id: low, user_high_id: high, deleted_at: null },
-        },
-      );
-      if (!friends) K.fail(
-        403,
-        "PROFILE_PRIVATE",
-        "기록 공개 범위에 접근할 수 없습니다.",
-      );
+    // 프로필의 기록 목록과 총 시간은 본인과 친구만 봅니다 (공동 프로젝트 안의 기록은 프로젝트 권한으로 따로 봅니다)
+    if (actorId !== target.id) {
+      const [low, high] = [actorId, target.id].sort((a, b) => a.localeCompare(b));
+      const friends = await tx.friendships.findFirst({ where: { user_low_id: low, user_high_id: high, deleted_at: null } });
+      if (!friends) K.fail(403, "PROFILE_PRIVATE", "친구에게만 공개된 기록입니다.");
     }
     const rows = await tx.project_records.findMany({
       where: {
@@ -228,7 +218,7 @@ export namespace AccountProvider {
       await tx.friend_requests.updateMany({ where: { status: "pending", OR: [{ sender_id: actor.id }, { recipient_id: actor.id }] }, data: { status: "cancelled", responded_at: now, ...K.changed(actor.id) } });
       await tx.project_invitations.updateMany({ where: { status: "pending", OR: [{ sender_id: actor.id }, { recipient_id: actor.id }] }, data: { status: "cancelled", responded_at: now, ...K.changed(actor.id) } });
       await tx.users.update({ where: { id: actor.id }, data: { deleted_at: now, handle: null, nickname: null,
-        biography: null, profile_photo_object_id: null, password_hash: null, visibility: "private",
+        biography: null, profile_photo_object_id: null, password_hash: null,
         auth_version: { increment: 1 }, ...K.changed(actor.id) } });
     });
   }

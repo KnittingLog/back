@@ -10,7 +10,6 @@ node_modules/
 * 2.ts
 test-results/
 playwright-report/
-packages/backend/prisma/migrations
 packages/backend/prisma/schema/migrations
 packages/backend/src/prisma
 

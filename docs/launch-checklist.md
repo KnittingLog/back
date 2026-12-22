@@ -24,7 +24,7 @@
 - [ ] 외부 파일 저장소 연결 (S3 호환: AWS S3 또는 Cloudflare R2 등). 지금 저장소는 `MODE=local` 전용이라 운영 모드에서 사진 업로드가 안 됩니다. 백엔드에 S3 어댑터를 추가하고 비공개 버킷을 만들어야 합니다. 사진 파일은 버킷에, DB(`stored_objects`)에는 객체 키와 해시만 저장합니다.
 - [ ] 배포 구성 (Dockerfile, Pulumi + TypeScript 리소스, 운영 PostgreSQL)
 - [ ] 도메인과 HTTPS. 앱의 `EXPO_PUBLIC_API_URL`을 운영 주소로 설정
-- [ ] 버전 관리되는 DB 마이그레이션 도입 (지금은 마이그레이션 폴더 없음)
+- [x] 버전 관리되는 DB 마이그레이션 도입: `pnpm db:migrate`·`db:new`·`check:migrations`, PR마다 CI 검사 (2026-12-22, [절차](database-migrations.md))
   - 이미 만들어 둔 로컬 DB에는 기록 사진 칸을 직접 추가해야 합니다: `ALTER TABLE projects.project_records ADD COLUMN photo_object_id uuid; CREATE INDEX ix_project_records_photo ON projects.project_records(photo_object_id);`
 - [ ] 운영 비밀값 생성과 보관 (`SYSTEM_PASSWORD`, DB 비밀번호, 토큰 서명 키)
 - [ ] 운영 서버에서 Pwned Passwords 접속 확인 (`MODE=real`에서 닿지 못하면 가입 실패)
@@ -65,6 +65,7 @@
 
 ## 6. 출시 전에 정할 정책
 
+- [x] 프로필 공개 범위 설정 제거: 닉네임·계정 ID·소개는 누구나, 기록 목록과 총 시간은 친구만 볼 수 있게 고정. 마이페이지의 "내 프로필 미리보기"도 제거 (2026-12-22)
 - [ ] 차단한 사람과 같은 프로젝트에 있을 때 기록·댓글을 어디까지 보여 줄지
 - [ ] 탈퇴한 멤버의 기록을 공동 프로젝트에서 표시하는 방식
 - [x] 피드(게시글·댓글·좋아요·게시글 신고) 제거, 프로젝트 앨범으로 대체 (2026-12-21 결정)

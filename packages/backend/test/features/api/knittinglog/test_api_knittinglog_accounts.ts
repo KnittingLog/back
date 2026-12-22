@@ -10,7 +10,6 @@ export async function test_api_knittinglog_registration(connection: K.Connection
   const actor = await K.register(connection);
   assert.equal(actor.session.user.handle, actor.input.handle);
   assert.equal(actor.session.user.nickname, actor.input.nickname);
-  assert.equal(actor.session.user.visibility, "public");
   const consents = typia.assert<K.Consent[]>(await K.request(actor.connection, "GET", "/users/me/policy-consents", 200), K.invalidResponse);
   assert.deepEqual(consents.map((entry) => entry.policy_document_id).sort((a, b) => a.localeCompare(b)), [...actor.input.policy_document_ids].sort((a, b) => a.localeCompare(b)));
   for (const consent of consents) {
@@ -116,10 +115,8 @@ export async function test_api_knittinglog_account_withdrawal_invalid_successor_
 export async function test_api_knittinglog_profile(connection: K.Connection): Promise<void> {
   const actor = await K.register(connection);
   const peer = await K.register(connection);
-  for (const visibility of ["private", "friends", "public"] as const) {
-    const profile = K.publicProfile(await K.request(actor.connection, "PATCH", "/users/me", 200, { visibility }));
-    assert.equal(profile.visibility, visibility);
-  }
+  // 프로필 공개 범위 설정은 없습니다 (기록 목록은 친구에게만 보입니다)
+  await K.error(actor.connection, "PATCH", "/users/me", 400, { visibility: "private" });
   const handle = K.identifier();
   const profile = K.publicProfile(await K.request(actor.connection, "PATCH", "/users/me", 200, { handle, biography: "새 소개" }));
   assert.equal(profile.handle, handle);

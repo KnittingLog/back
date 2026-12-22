@@ -89,10 +89,11 @@ async function main() {
     assert.equal(identity.trim(), `${data}|127.0.0.1|${port}`, "새 클러스터의 실제 연결 대상이 다릅니다");
     await run("createdb", "createdb", ["-h", "127.0.0.1", "-p", String(port), "-U", user, database]);
     const cli = require.resolve("prisma/build/index.js", { paths: [backend] });
-    const sql = await run("schema", process.execPath, [cli, "migrate", "diff", "--from-empty", "--to-schema", "prisma/schema", "--script"], { captureStdout: true });
-    assert(!/\bFOREIGN\s+KEY\b|\bREFERENCES\b/i.test(sql), "생성 SQL에 물리 FK가 있습니다");
-    await psql("apply-schema", database, sql, ["--single-transaction"]);
-    await psql("apply-constraints", database, fs.readFileSync(path.join(backend, "prisma/design-constraints.sql"), "utf8"), ["--single-transaction"]);
+    // 운영과 같은 경로: prisma/migrations를 차례로 적용합니다 (설계 제약 포함).
+    const migrations = fs.readdirSync(path.join(backend, "prisma/migrations"), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory()).map((entry) => fs.readFileSync(path.join(backend, "prisma/migrations", entry.name, "migration.sql"), "utf8"));
+    assert(!migrations.some((sql) => /\bFOREIGN\s+KEY\b|\bREFERENCES\b/i.test(sql)), "마이그레이션에 물리 FK가 있습니다");
+    await run("migrate", process.execPath, [cli, "migrate", "deploy"]);
     const constraints = path.join(backend, "test/integration/erd-constraints.sql");
     const missingDirectory = await run("guard-missing-directory", "psql", [...psqlArgs, "-d", database, "-f", constraints], { codes: [3] });
     assert.match(missingDirectory, /검사할 일회용 클러스터 경로가 필요합니다/);

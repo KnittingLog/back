@@ -5,7 +5,6 @@ export namespace AccountProvider {
     handle?: undefined | string;
     nickname?: undefined | string;
     biography?: null | undefined | string;
-    visibility?: undefined | "friends" | "private" | "public";
     profile_photo_object_id?:
       | null
       | undefined

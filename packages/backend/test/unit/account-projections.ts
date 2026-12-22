@@ -8,7 +8,7 @@ import { PolicyProvider } from "../../src/providers/policies/PolicyProvider";
 async function main(): Promise<void> {
   const user = {
     id: "00000000-0000-4000-8000-000000000001", handle: "qa_actor", nickname: "작성자",
-    biography: null, visibility: "public", password_hash: "검증용 해시", deleted_at: null,
+    biography: null, password_hash: "검증용 해시", deleted_at: null,
   };
   const tx = {
     users: { findUnique: async () => user },

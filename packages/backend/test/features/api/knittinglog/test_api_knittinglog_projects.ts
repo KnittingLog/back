@@ -87,9 +87,8 @@ export async function test_api_knittinglog_concurrent_invitation_acceptance(conn
   assert.ok(acceptedInvitations.some((entry) => entry.id === invitation.id), "명시 상태 필터는 유지합니다.");
   const workspace = await K.workspace(member, project.id);
   assert.equal((await K.counters(member, workspace.id)).length, 2);
-  await K.request(member.connection, "PATCH", "/users/me", 200, { visibility: "private" });
   const visible = typia.assert<K.Workspace[]>(await K.request(owner.connection, "GET", `/projects/${project.id}/workspaces`, 200), K.invalidResponse);
-  assert.ok(visible.some((entry) => entry.id === workspace.id), "공동 프로젝트 조회는 프로필 공개 범위와 구분합니다.");
+  assert.ok(visible.some((entry) => entry.id === workspace.id), "공동 프로젝트 조회는 프로필 기록 공개와 구분합니다.");
 }
 
 // V1-407, V1-505: 방장 기준은 하나이며 유효하지 않은 후임에게 양도하지 않습니다.

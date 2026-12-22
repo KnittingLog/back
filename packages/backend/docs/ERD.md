@@ -22,7 +22,6 @@ erDiagram
   Int auth_version
   String biography "nullable"
   String profile_photo_object_id FK "nullable"
-  e_profile_visibility visibility
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
@@ -170,7 +169,6 @@ Properties as follows:
 - `auth_version`: 접근 토큰의 유효성 번호입니다. 비밀번호 재설정과 탈퇴 시 증가시킵니다.
 - `biography`: 사용자가 작성한 소개입니다.
 - `profile_photo_object_id`: 프로필 사진의 저장 객체 식별자입니다. 표시 주소는 조회 시 생성합니다.
-- `visibility`: 프로필 기록과 총 작업 시간의 공개 범위입니다.
 - `created_at`: 행을 생성한 시각입니다.
 - `created_by`: 서버가 확인한 생성 주체의 식별자입니다.
 - `updated_at`: 행을 최근 변경한 시각입니다.
@@ -375,7 +373,6 @@ erDiagram
   Int auth_version
   String biography "nullable"
   String profile_photo_object_id FK "nullable"
-  e_profile_visibility visibility
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
@@ -561,7 +558,6 @@ erDiagram
   Int auth_version
   String biography "nullable"
   String profile_photo_object_id FK "nullable"
-  e_profile_visibility visibility
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
@@ -812,7 +808,6 @@ erDiagram
   Int auth_version
   String biography "nullable"
   String profile_photo_object_id FK "nullable"
-  e_profile_visibility visibility
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
@@ -947,7 +942,6 @@ erDiagram
   Int auth_version
   String biography "nullable"
   String profile_photo_object_id FK "nullable"
-  e_profile_visibility visibility
   DateTime(3) created_at
   String created_by
   DateTime(3) updated_at
