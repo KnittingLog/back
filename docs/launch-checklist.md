@@ -60,8 +60,16 @@
 ## 5. 스토어 제출 준비
 
 - [x] `app.json` 권한 문구 수정 (대표 사진용 앨범·카메라 문구로 변경, 쓰지 않는 마이크 권한 제거). 대표 사진은 앨범 선택과 카메라 촬영 둘 다 지원
-- [ ] `eas.json`과 EAS Build 설정
-- [ ] 스토어 계정, 스크린샷, 설명, 연령 등급 설문
+- [x] `eas.json`과 EAS Build 설정: `preview`(테스트 설치용)·`production`(스토어용) 프로필, 빌드 번호 자동 증가. 서버 주소가 `https://`가 아니면 빌드를 멈춤 (2026-12-22, front `docs/release.md`)
+- [x] 앱 설정 정리: iPad 미지원(스크린샷 부담 감소), 수출 규정 암호화 질문 생략, 권한 문구에 기록 사진 포함, 쓰지 않는 Android 권한 차단, 스플래시를 expo-splash-screen으로 (2026-12-22)
+- [x] 임시 앱 아이콘·스플래시 (남색 바탕 "뜨") — 확정 디자인으로 바꿔도 됨
+- [x] 스토어 등록 문구, 연령 등급, Apple 개인정보·Google 데이터 보안 답변 초안 (front `docs/store-listing.md`)
+- [ ] Expo 계정 만들고 `eas init` (projectId가 app.json에 들어감)
+- [ ] Apple Developer($99/년)·Google Play Console($25) 계정. Google 개인 계정은 정식 출시 전 테스터 12명 14일 비공개 테스트 필요
+- [ ] `eas.json`에 운영 서버 주소 (2번 배포 후)
+- [ ] 스크린샷, Google 그래픽 이미지(1024×500)
+- [ ] 심사용 테스트 계정
+- [ ] `preview` 빌드로 실기기 테스트
 
 ## 6. 출시 전에 정할 정책
 
