@@ -35,7 +35,7 @@ pnpm -C packages/backend test:knittinglog
 pnpm -C packages/backend exec ttsc -p test/tsconfig.json --noEmit
 ```
 
-기존 pnpm test와 webpack:test는 마이그레이션 폴더 삭제와 DB 초기화 경로를 포함합니다. 이 작업에서는 실행하지 않습니다.
+기존 pnpm test와 webpack:test는 DB 초기화(마이그레이션 재적용) 경로를 포함합니다. 이 작업에서는 실행하지 않습니다.
 
 ### 새 클러스터의 통합 검사
 

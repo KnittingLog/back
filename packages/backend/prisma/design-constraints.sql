@@ -1,6 +1,7 @@
--- 초기 설계의 보완 SQL입니다. 승인된 마이그레이션이 아니며 자동으로 실행하지 않습니다.
--- Prisma가 생성한 초기 테이블 SQL 뒤에 검토하여 포함합니다. 기존 DB의 변환에는 사용하지 않습니다.
--- CHECK와 부분 고유 인덱스의 기준은 이 파일입니다. 물리 FK는 생성하지 않습니다.
+-- CHECK와 부분 고유 인덱스의 현재 기준입니다. 물리 FK는 생성하지 않습니다.
+-- 이 파일을 직접 DB에 적용하지 않습니다. 실제 적용은 prisma/migrations의 마이그레이션으로 합니다.
+-- 여기를 바꾸면 같은 변경을 새 마이그레이션에도 넣어야 합니다. pnpm check:migrations가 둘을 비교합니다.
+-- 자세한 절차: docs/database-migrations.md
 
 ALTER TABLE projects.project_workspaces
   ADD CONSTRAINT ck_project_workspaces_done_time

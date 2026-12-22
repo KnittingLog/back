@@ -6,6 +6,9 @@ dotenvExpand.expand(dotenv.config());
 
 export default defineConfig({
   schema: "prisma/schema",
+  migrations: {
+    path: "prisma/migrations",
+  },
   datasource: {
     url: env("POSTGRES_URL"),
   },
