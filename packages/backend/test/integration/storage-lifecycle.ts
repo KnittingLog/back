@@ -149,7 +149,7 @@ async function main(): Promise<void> {
       body: JSON.stringify({ login_id: "x".repeat(120 * 1024), password: "unused" }),
     });
     assert.equal(otherRouteLimit.status, 413);
-    await Api.request(owner.connection, "PATCH", "/users/me", 200, { profile_photo_object_id: uploaded.id, visibility: "public" });
+    await Api.request(owner.connection, "PATCH", "/users/me", 200, { profile_photo_object_id: uploaded.id });
     await Api.error(outsider.connection, "PATCH", "/users/me", 404, { profile_photo_object_id: uploaded.id });
     const refBeforeRestore = (await MyGlobal.prisma.users.findUniqueOrThrow({ where: { id: owner.session.user.id } })).profile_photo_object_id;
     const restoredResponse = await fetch(`${objectEndpoint}/${uploaded.id}`, { headers: { Authorization: `Bearer ${owner.session.access_token}` } });

@@ -108,7 +108,7 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | GET /users/me/records·statistics | 자신의 기록과 총 작업 시간을 반환합니다. |
 | GET /users?query=… | 공개 계정 ID로 사용자를 검색합니다. 차단 관계를 제외합니다. |
 | GET /users/:id | 공개 기본 정보를 반환합니다. |
-| GET /users/:id/records·statistics | 현재 공개 범위와 친구 관계에 따라 기록과 총 시간을 제한합니다. |
+| GET /users/:id/records·statistics | 본인과 친구에게만 기록과 총 시간을 제공합니다. |
 | GET·POST /friend-requests | direction·status로 요청을 조회합니다. recipient_id로 요청을 생성합니다. |
 | GET /friend-requests/badge | pending_count를 반환합니다. |
 | POST /friend-requests/:id/accept·reject | 수신자가 요청을 처리합니다. |
@@ -167,7 +167,7 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | password_recovery | V1-107, 확정 정책 6.3 | 복구 코드 단회 사용·재발급·동시 사용·기존 토큰 무효화 |
 | policy_reconsent | 확정 정책 6.3 | 현재 문서 재동의·동의 시각 보존·유효하지 않은 문서 거부 |
 | versioning | API-VER-001~005 | 업무 v1·버전 누락·미지원 버전 404·기존 모니터 경로 |
-| profile | V1-201~203, V1-206 | 공개 범위, 공개 ID, 소개와 감사 컬럼 입력 거부 |
+| profile | V1-201~203, V1-206 | 공개 범위 입력 거부, 공개 ID, 소개와 감사 컬럼 입력 거부 |
 | anonymous_access | DB-FK-004 | 인증 없는 조회와 생성 거부 |
 | cross_friend_request | V1-301~302, V1-305~306 | 검색, 배지, 반대 방향 수락, 친구 해제 |
 | friend_request_authority | V1-303~304 | 수락·거절·취소 권한, 처리 이력과 자기 요청 거부 |
@@ -177,7 +177,7 @@ KNITTINGLOG_TEST_LIVE_PASSWORDS=1 pnpm -C packages/backend ttsx --project test/t
 | block_request_cleanup | 확정 정책 6.1 | 차단한 사용자 대기 친구 요청 종료·제3자 요청 보존·차단 해제 후 미복구 |
 | project_defaults | V1-401~405, DB-DS-001 | 방장, 멤버십, 개인 작업 공간, 기본 카운터와 비공개 접근 |
 | project_invitation_atomicity | V1-403, V1-502~503, DB-FK-005 | 거부된 생성 요청의 잔여 데이터 부재, 생성 초대와 취소 |
-| concurrent_invitation_acceptance | V1-501~504, V1-406, DB-FK-006 | 동시 수락 중복 방지와 프로필 공개 범위의 권한 분리 |
+| concurrent_invitation_acceptance | V1-501~504, V1-406, DB-FK-006 | 동시 수락 중복 방지와 프로필 기록 공개의 권한 분리 |
 | owner_transfer | V1-407, V1-505 | 유효한 후임과 단일 방장 기준 |
 | project_member_limit | 확정 정책 6.2 | 동시 초대 수락의 20명 상한과 거부된 참여의 잔여 데이터 부재 |
 | workspace_state | V1-408, DB-DS-001 | 상태·종료 시각 일치와 done 입력 거부 |

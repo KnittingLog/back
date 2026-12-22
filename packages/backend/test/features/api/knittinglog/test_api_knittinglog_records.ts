@@ -24,11 +24,10 @@ export async function test_api_knittinglog_record_sources(connection: K.Connecti
   await K.error(actor.connection, "POST", `/workspaces/${workspace.id}/records`, 400, {
     source: "manual", body: null, duration_seconds: -1, recorded_at: new Date().toISOString(),
   });
-  await K.request(actor.connection, "PATCH", "/users/me", 200, { visibility: "private" });
+  // 친구가 아니면 프로필의 기록과 총 시간을 볼 수 없고, 친구가 되면 볼 수 있습니다
   await K.error(observer.connection, "GET", `/users/${actor.session.user.id}/records`, 403);
   await K.error(observer.connection, "GET", `/users/${actor.session.user.id}/statistics`, 403);
   await K.befriend(actor, observer);
-  await K.request(actor.connection, "PATCH", "/users/me", 200, { visibility: "friends" });
   const visible = typia.assert<K.Statistics>(await K.request(observer.connection, "GET", `/users/${actor.session.user.id}/statistics`, 200), K.invalidResponse);
   assert.equal(visible.total_duration_seconds, 95);
 }

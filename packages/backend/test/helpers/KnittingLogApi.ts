@@ -11,7 +11,6 @@ export namespace KnittingLogApi {
     handle: string;
     nickname: string;
     biography: string | null;
-    visibility: "public" | "friends" | "private";
   }
   export interface Session {
     user: User;

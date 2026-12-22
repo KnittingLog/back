@@ -5,7 +5,6 @@ export namespace AuthProvider {
     nickname: string;
     biography: null | string;
     profile_photo_object_id?: null | undefined | string;
-    visibility: "friends" | "private" | "public";
   };
   export type Registration = {
     login_id: string;
