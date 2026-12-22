@@ -65,6 +65,11 @@ export namespace AccountProvider {
     body: null | string;
     duration_seconds: number;
     recorded_at: string;
+
+    /**
+     * 기록 사진. 사진은 프로젝트 멤버만 볼 수 있어서 내 기록에만 채운다
+     */
+    photo_object_id: null | string;
   };
   export type Statistics = { total_duration_seconds: number };
 }
