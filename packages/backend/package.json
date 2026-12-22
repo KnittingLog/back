@@ -28,6 +28,7 @@
     "start:dev": "nest start --watch",
     "start:swagger": "node ../../scripts/ttsc-cache.cjs ttsx src/executable/swagger.ts",
     "schema": "node ../../scripts/ttsc-cache.cjs ttsx src/executable/schema.ts",
+    "policy": "node ../../scripts/ttsc-cache.cjs ttsx src/executable/policy.ts",
     "ttsc": "node ../../scripts/ttsc-cache.cjs ttsc",
     "ttsx": "node ../../scripts/ttsc-cache.cjs ttsx",
     "test:knittinglog": "node ../../scripts/ttsc-cache.cjs ttsx --project test/tsconfig.json test/knittinglog.ts",
